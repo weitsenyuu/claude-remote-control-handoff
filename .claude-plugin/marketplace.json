@@ -1,0 +1,14 @@
+{
+  "name": "weitsenyuu-handoff",
+  "owner": {
+    "name": "weitsenyuu"
+  },
+  "description": "Remote handoff for long, cold Claude Code sessions.",
+  "plugins": [
+    {
+      "name": "remote-control-handoff",
+      "source": "./",
+      "description": "Come back to a long, cold Claude Code session and your next message moves to a fresh Remote Control session."
+    }
+  ]
+}

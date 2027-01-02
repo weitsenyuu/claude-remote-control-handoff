@@ -1,0 +1,10 @@
+{
+  "name": "remote-control-handoff",
+  "version": "0.2.0",
+  "description": "Come back to a long, cold Claude Code session and your next message moves to a fresh Remote Control session, with a local handoff and your message included.",
+  "author": { "name": "weitsenyuu", "url": "https://github.com/weitsenyuu" },
+  "homepage": "https://weitsenyuu.github.io/claude-remote-control-handoff/",
+  "repository": "https://github.com/weitsenyuu/claude-remote-control-handoff",
+  "license": "AGPL-3.0-only OR LicenseRef-Commercial",
+  "keywords": ["remote-control", "handoff", "session-management", "context-window", "prompt-cache", "mobile"]
+}
