@@ -16,7 +16,7 @@ button,select{font:inherit;color:inherit;background:none;border:0;padding:0;curs
 :focus-visible{outline:2px solid #2f7bff;outline-offset:3px;border-radius:6px}ol,ul{list-style:none;padding:0}em,i{font-style:normal}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
-.page{height:100%;position:relative;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#fff}
+.page{height:var(--h,100%);position:relative;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always;background:#fff}
 .page.ground{background:var(--ground)}.page.dark{background:#08090b;color:#fff}
 .in{height:100%;display:flex;flex-direction:column;padding:68px var(--edge) 76px;position:relative}
 .copy{position:relative;z-index:1}
@@ -49,7 +49,7 @@ input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:10
 
 /* Header and page bar */
 header{position:fixed;z-index:5;inset:0 0 auto;height:60px;padding:0 var(--edge);display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500;transition:color .25s;pointer-events:none}
-header>*{pointer-events:auto}.onDark header{color:#fff}header span{display:flex;gap:20px}header :is(a,button,select){min-height:44px;display:inline-flex;align-items:center;gap:8px}
+header>*{pointer-events:auto}header :is(a,button){touch-action:none;-webkit-user-drag:none}.onDark header{color:#fff}header span{display:flex;gap:20px}header :is(a,button,select){min-height:44px;display:inline-flex;align-items:center;gap:8px}
 .brand{font-weight:600;font-size:17px;white-space:nowrap}.brand svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .bar{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));translate:-50%;height:44px;padding:0 8px;display:flex;align-items:center;cursor:pointer;touch-action:none;color:var(--text);transition:color .25s}.onDark .bar{color:#fff}
 .bar i{width:20px;height:44px;display:grid;place-items:center}.bar i::after{content:"";width:6px;height:6px;border-radius:3px;background:currentColor;opacity:.26;transition:width .3s var(--in),opacity .2s}.bar i.on::after{width:20px;opacity:1}

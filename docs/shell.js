@@ -49,18 +49,30 @@ function render() {
 /* #reel scrolls instead of the document, so a phone's address bar stays put and never resizes a page mid-swipe. */
 function arrive(i) {
   if (i === step || !$('.page')) return; step = i; const tone = site.pages[i].tone;
-  root.classList.toggle('onDark', tone === 'dark'); root.style.background = $('meta[name=theme-color]').content = { dark: '#08090b', ground: '#f3f4f6' }[tone] || '#ffffff';
-  $$('.page').forEach((p, k) => { p.classList.toggle('on', k === i); p.inert = k !== i; });
+  root.classList.toggle('onDark', tone === 'dark');
+  $$('.page').forEach((p, k) => { p.classList.toggle('on', k === i); });
   const bar = $('.bar'); [...bar.children].forEach((x, k) => x.classList.toggle('on', k === i)); bar.setAttribute('aria-valuenow', i + 1); bar.setAttribute('aria-valuetext', site.pages[i].name());
-  hush(); site.arrive(page());
+  hush(); site.arrive(page()); rest();
 }
+/* Changes that make an iPhone rebuild the page wait until the finger is up and the scroll has stopped.
+   Doing them in the middle of a swipe can cancel it, and snapping then pulls the old page back. */
+let fingers = 0, calm = 0, scrolled = 0, stale = false;
+function rest() { clearTimeout(calm); calm = setTimeout(() => { if (fingers) return void rest(); if (stale) fit(); settle(); }, 180); }
+for (const n of ['touchstart', 'touchend', 'touchcancel']) addEventListener(n, (e) => { fingers = e.touches.length; }, { passive: true });
+function settle() { $$('.page').forEach((p, k) => { p.inert = k !== step; }); root.style.background = $('meta[name=theme-color]').content = { dark: '#08090b', ground: '#f3f4f6' }[site.pages[step].tone] || '#ffffff'; }
 const go = (i, smooth = true) => { i = clamp(i, 0, LAST); reel.scrollTo({ top: i * size, behavior: smooth && !reduce.matches ? 'smooth' : 'instant' }); return i; };
-let resizing = false, goal = -1, held = false, across = innerWidth;
-reel.addEventListener('scroll', () => { if (!resizing) arrive(clamp(Math.round(reel.scrollTop / size), 0, LAST)); }, { passive: true });
+let resizing = false, goal = -1, across = innerWidth;
+reel.addEventListener('scroll', () => { scrolled = performance.now(); rest(); if (!resizing) arrive(clamp(Math.round(reel.scrollTop / size), 0, LAST)); }, { passive: true });
+/* Pages keep their height until the finger is up. An app that resizes its viewer in the middle of a swipe
+   would otherwise move every page under the finger and undo the swipe. */
+const measure = () => { size = reel.getBoundingClientRect().height; root.style.setProperty('--h', size + 'px'); };
+function fit() {
+  stale = false; const at = step; resizing = true; across = innerWidth; measure(); go(at, false);
+  requestAnimationFrame(() => { go(at, false); resizing = false; site.resize?.(); });
+}
 addEventListener('resize', () => {
-  if (!$('.page') || ($('.page').offsetHeight === size && innerWidth === across)) return;
-  across = innerWidth; const at = step; resizing = true; size = $('.page').offsetHeight; go(at, false);
-  requestAnimationFrame(() => { size = $('.page').offsetHeight; go(at, false); resizing = false; site.resize?.(); });
+  if (!$('.page') || (reel.getBoundingClientRect().height === size && innerWidth === across)) return;
+  if (fingers || performance.now() - scrolled < 200) { stale = true; rest(); } else fit();
 });
 let wheelAt = 0, wheelBusy = 0;
 addEventListener('wheel', (e) => {
@@ -73,9 +85,18 @@ addEventListener('keydown', (e) => {
   if (d) { e.preventDefault(); go(step + d); } else if (k === 'Home' || k === 'End') { e.preventDefault(); go(k === 'End' ? LAST : 0); }
 });
 const barTo = (x) => { const r = $('.bar').getBoundingClientRect(); return clamp(Math.floor((x - r.left - 8) / (r.width - 16) * (LAST + 1)), 0, LAST); };
-addEventListener('pointerdown', (e) => { held = !!e.target.closest('.bar'); if (held) go(barTo(e.clientX)); });
-addEventListener('pointermove', (e) => { if (held) { const i = barTo(e.clientX); if (i !== goal) { goal = i; go(i, false); } } });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { held = false; goal = -1; });
+/* The bar and the header are fixed on top of the scroller, so a swipe that starts on them never reaches it.
+   They read the finger themselves: sideways on the bar drags through the pages, up or down turns one page, a tap picks a dot. */
+let grip = null;
+addEventListener('pointerdown', (e) => { const on = e.target.closest('.bar, header button, header a'); grip = on && e.isPrimary ? { x: e.clientX, y: e.clientY, bar: on.matches('.bar'), did: '' } : null; });
+addEventListener('pointermove', (e) => {
+  if (!grip || !e.isPrimary) return; const dx = e.clientX - grip.x, dy = e.clientY - grip.y;
+  if (!grip.did) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { grip.did = 'turn'; go(step - Math.sign(dy)); } else if (grip.bar && Math.abs(dx) > 6) grip.did = 'drag'; }
+  if (grip.did === 'drag') { const i = barTo(e.clientX); if (i !== goal) { goal = i; go(i, false); } }
+});
+addEventListener('pointerup', (e) => { if (grip?.bar && !grip.did) go(barTo(e.clientX)); goal = -1; });
+addEventListener('pointercancel', () => { grip = null; goal = -1; });
+addEventListener('click', (e) => { if (grip?.did && e.target.closest('header')) { e.preventDefault(); e.stopImmediatePropagation(); } grip = null; }, true);
 
 /* HTTP previews may lack the Clipboard API. When copying is refused, the command is left selected. */
 async function copy(b) {
@@ -95,6 +116,6 @@ const slide = (x) => x.style.setProperty('--at', (x.value - x.min) / (x.max - x.
 /* Safari can run this before the stylesheet arrives. Measuring then gives the wrong page height, so wait for it. */
 function open() {
   if (getComputedStyle(reel).position !== 'fixed') return void setTimeout(open, 16);
-  render(); size = $('.page').offsetHeight; requestAnimationFrame(burn);
+  measure(); render(); requestAnimationFrame(burn);
   const id = location.hash.slice(1), at = Math.max(site.pages.findIndex((p) => p.id === id), /^\d+$/.test(id) ? clamp(id - 1, 0, LAST) : 0); if (at > 0) go(at, false);
 }
